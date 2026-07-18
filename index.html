@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 8.1.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/pace-js@1/themes/blue/pace-theme-minimal.css">
+  <script src="//cdn.jsdelivr.net/npm/pace-js@1/pace.min.js"></script>
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"chen-wangming.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="纵有疾风起，人生不言弃！">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chen&#39;s Blog">
+<meta property="og:url" content="https://chen-wangming.github.io/index.html">
+<meta property="og:site_name" content="Chen&#39;s Blog">
+<meta property="og:description" content="纵有疾风起，人生不言弃！">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="陈望明">
+<meta property="article:tag" content="Java,数据库,SQL,Spring,中间件">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://chen-wangming.github.io/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : true,
+    isPost : false,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>Chen's Blog</title>
+  
+
+
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?f2463d3e8bcc3612c168634094bbb9b4";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">Chen's Blog</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签<span class="badge">0</span></a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类<span class="badge">0</span></a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档<span class="badge">3</span></a>
+
+  </li>
+        <li class="menu-item menu-item-commonweal">
+
+    <a href="/404/" rel="section"><i class="fa fa-heartbeat fa-fw"></i>公益 404</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content index posts-expand">
+            
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://chen-wangming.github.io/hello-world/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/qfcf.jpg">
+      <meta itemprop="name" content="陈望明">
+      <meta itemprop="description" content="纵有疾风起，人生不言弃！">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Chen's Blog">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/hello-world/" class="post-title-link" itemprop="url">Hello World</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-07-19 03:06:01" itemprop="dateCreated datePublished" datetime="2026-07-19T03:06:01+08:00">2026-07-19</time>
+            </span>
+
+          <br>
+            <span class="post-meta-item" title="本文字数">
+              <span class="post-meta-item-icon">
+                <i class="far fa-file-word"></i>
+              </span>
+                <span class="post-meta-item-text">本文字数：</span>
+              <span>367</span>
+            </span>
+            <span class="post-meta-item" title="阅读时长">
+              <span class="post-meta-item-icon">
+                <i class="far fa-clock"></i>
+              </span>
+                <span class="post-meta-item-text">阅读时长 &asymp;</span>
+              <span>1 分钟</span>
+            </span>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <p>Welcome to <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a target="_blank" rel="noopener" href="https://hexo.io/docs/">documentation</a> for more info. If you get any problems when using Hexo, you can find the answer in <a target="_blank" rel="noopener" href="https://hexo.io/docs/troubleshooting.html">troubleshooting</a> or you can ask me on <a target="_blank" rel="noopener" href="https://github.com/hexojs/hexo/issues">GitHub</a>.</p>
+<h2 id="Quick-Start"><a href="#Quick-Start" class="headerlink" title="Quick Start"></a>Quick Start</h2><h3 id="Create-a-new-post"><a href="#Create-a-new-post" class="headerlink" title="Create a new post"></a>Create a new post</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ hexo new <span class="string">&quot;My New Post&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>More info: <a target="_blank" rel="noopener" href="https://hexo.io/docs/writing.html">Writing</a></p>
+<h3 id="Run-server"><a href="#Run-server" class="headerlink" title="Run server"></a>Run server</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ hexo server</span><br></pre></td></tr></table></figure>
+
+<p>More info: <a target="_blank" rel="noopener" href="https://hexo.io/docs/server.html">Server</a></p>
+<h3 id="Generate-static-files"><a href="#Generate-static-files" class="headerlink" title="Generate static files"></a>Generate static files</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ hexo generate</span><br></pre></td></tr></table></figure>
+
+<p>More info: <a target="_blank" rel="noopener" href="https://hexo.io/docs/generating.html">Generating</a></p>
+<h3 id="Deploy-to-remote-sites"><a href="#Deploy-to-remote-sites" class="headerlink" title="Deploy to remote sites"></a>Deploy to remote sites</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ hexo deploy</span><br></pre></td></tr></table></figure>
+
+<p>More info: <a target="_blank" rel="noopener" href="https://hexo.io/docs/one-command-deployment.html">Deployment</a></p>
+
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://chen-wangming.github.io/hexo-acceptance-1784225749-84aaf83d/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/qfcf.jpg">
+      <meta itemprop="name" content="陈望明">
+      <meta itemprop="description" content="纵有疾风起，人生不言弃！">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Chen's Blog">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/hexo-acceptance-1784225749-84aaf83d/" class="post-title-link" itemprop="url">Hexo acceptance 1784225749-84aaf83d</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-07-19 03:06:01" itemprop="dateCreated datePublished" datetime="2026-07-19T03:06:01+08:00">2026-07-19</time>
+            </span>
+
+          <br>
+            <span class="post-meta-item" title="本文字数">
+              <span class="post-meta-item-icon">
+                <i class="far fa-file-word"></i>
+              </span>
+                <span class="post-meta-item-text">本文字数：</span>
+              <span>93</span>
+            </span>
+            <span class="post-meta-item" title="阅读时长">
+              <span class="post-meta-item-icon">
+                <i class="far fa-clock"></i>
+              </span>
+                <span class="post-meta-item-text">阅读时长 &asymp;</span>
+              <span>1 分钟</span>
+            </span>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <p>This controlled article verifies the real Hexo Git publishing path.</p>
+<p>Acceptance token: 1784225749-84aaf83d</p>
+
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://chen-wangming.github.io/java/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/qfcf.jpg">
+      <meta itemprop="name" content="陈望明">
+      <meta itemprop="description" content="纵有疾风起，人生不言弃！">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Chen's Blog">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/java/" class="post-title-link" itemprop="url">Java服务部署后：通过健康检查与日志快速定位常见故障</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-07-19 03:06:01" itemprop="dateCreated datePublished" datetime="2026-07-19T03:06:01+08:00">2026-07-19</time>
+            </span>
+
+          <br>
+            <span class="post-meta-item" title="本文字数">
+              <span class="post-meta-item-icon">
+                <i class="far fa-file-word"></i>
+              </span>
+                <span class="post-meta-item-text">本文字数：</span>
+              <span>5.7k</span>
+            </span>
+            <span class="post-meta-item" title="阅读时长">
+              <span class="post-meta-item-icon">
+                <i class="far fa-clock"></i>
+              </span>
+                <span class="post-meta-item-text">阅读时长 &asymp;</span>
+              <span>5 分钟</span>
+            </span>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <p>服务部署完成不等于稳定运行。上线后的前30分钟往往是故障高发期，掌握健康检查与日志分析的组合拳，能将平均故障恢复时间（MTTR）从小时级压缩到分钟级。本文围绕6个高频故障场景，给出可直接落地的排查路径。</p>
+<h2 id="一、健康检查机制搭建：第一道防线"><a href="#一、健康检查机制搭建：第一道防线" class="headerlink" title="一、健康检查机制搭建：第一道防线"></a>一、健康检查机制搭建：第一道防线</h2><p>健康检查不是可选项，而是服务存活的基本探针。没有它，负载均衡会将流量打到已崩溃的实例上。</p>
+<h3 id="1-1-Spring-Boot-Actuator-基础配置"><a href="#1-1-Spring-Boot-Actuator-基础配置" class="headerlink" title="1.1 Spring Boot Actuator 基础配置"></a>1.1 Spring Boot Actuator 基础配置</h3><figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># application.yml</span></span><br><span class="line"><span class="attr">management:</span></span><br><span class="line">  <span class="attr">endpoints:</span></span><br><span class="line">    <span class="attr">web:</span></span><br><span class="line">      <span class="attr">exposure:</span></span><br><span class="line">        <span class="attr">include:</span> <span class="string">health,info,metrics,prometheus</span></span><br><span class="line">  <span class="attr">endpoint:</span></span><br><span class="line">    <span class="attr">health:</span></span><br><span class="line">      <span class="attr">show-details:</span> <span class="string">always</span></span><br><span class="line">      <span class="attr">probes:</span></span><br><span class="line">        <span class="attr">enabled:</span> <span class="literal">true</span></span><br><span class="line">  <span class="attr">health:</span></span><br><span class="line">    <span class="attr">livenessstate:</span></span><br><span class="line">      <span class="attr">enabled:</span> <span class="literal">true</span></span><br><span class="line">    <span class="attr">readinessstate:</span></span><br><span class="line">      <span class="attr">enabled:</span> <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="1-2-K8s-探针配置"><a href="#1-2-K8s-探针配置" class="headerlink" title="1.2 K8s 探针配置"></a>1.2 K8s 探针配置</h3><figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">livenessProbe:</span></span><br><span class="line">  <span class="attr">httpGet:</span></span><br><span class="line">    <span class="attr">path:</span> <span class="string">/actuator/health/liveness</span></span><br><span class="line">    <span class="attr">port:</span> <span class="number">8080</span></span><br><span class="line">  <span class="attr">initialDelaySeconds:</span> <span class="number">30</span></span><br><span class="line">  <span class="attr">periodSeconds:</span> <span class="number">10</span></span><br><span class="line">  <span class="attr">failureThreshold:</span> <span class="number">3</span></span><br><span class="line"><span class="attr">readinessProbe:</span></span><br><span class="line">  <span class="attr">httpGet:</span></span><br><span class="line">    <span class="attr">path:</span> <span class="string">/actuator/health/readiness</span></span><br><span class="line">    <span class="attr">port:</span> <span class="number">8080</span></span><br><span class="line">  <span class="attr">initialDelaySeconds:</span> <span class="number">20</span></span><br><span class="line">  <span class="attr">periodSeconds:</span> <span class="number">5</span></span><br><span class="line">  <span class="attr">failureThreshold:</span> <span class="number">3</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>执行要点</strong>：<code>liveness</code> 失败会触发容器重启，<code>readiness</code> 失败只会摘除流量。初始延迟必须大于服务启动时间，否则会陷入重启死循环。</p>
+<h2 id="二、启动失败：端口冲突与Bean初始化异常"><a href="#二、启动失败：端口冲突与Bean初始化异常" class="headerlink" title="二、启动失败：端口冲突与Bean初始化异常"></a>二、启动失败：端口冲突与Bean初始化异常</h2><p>部署后服务直接无法启动，日志是最快的信息源。</p>
+<h3 id="2-1-端口占用"><a href="#2-1-端口占用" class="headerlink" title="2.1 端口占用"></a>2.1 端口占用</h3><p>日志特征：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Caused by: java.net.BindException: Address already in use</span><br></pre></td></tr></table></figure>
+
+<p>排查命令：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看端口占用</span></span><br><span class="line">ss -tlnp | grep 8080</span><br><span class="line"><span class="comment"># 或</span></span><br><span class="line">lsof -i :8080</span><br><span class="line"><span class="comment"># 杀掉占用进程</span></span><br><span class="line"><span class="built_in">kill</span> -9 &lt;PID&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-2-Bean创建循环依赖"><a href="#2-2-Bean创建循环依赖" class="headerlink" title="2.2 Bean创建循环依赖"></a>2.2 Bean创建循环依赖</h3><p>日志特征：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">BeanCurrentlyInCreationException: Error creating bean with name &#x27;userService&#x27;</span><br></pre></td></tr></table></figure>
+
+<p><strong>处理步骤</strong>：</p>
+<ol>
+<li>在日志中搜索 <code>BeanCurrentlyInCreationException</code>，定位Bean名称</li>
+<li>检查是否新增了带 <code>@PostConstruct</code> 的初始化逻辑</li>
+<li>使用 <code>@Lazy</code> 打破循环依赖，或重构为事件驱动模式</li>
+</ol>
+<h3 id="2-3-配置缺失导致启动失败"><a href="#2-3-配置缺失导致启动失败" class="headerlink" title="2.3 配置缺失导致启动失败"></a>2.3 配置缺失导致启动失败</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 快速过滤启动失败原因</span></span><br><span class="line">java -jar app.jar 2&gt;&amp;1 | grep -E <span class="string">&quot;(ERROR|Caused by|BindingFailure)&quot;</span></span><br></pre></td></tr></table></figure>
+
+<h2 id="三、OOM与内存泄漏：从日志到堆转储"><a href="#三、OOM与内存泄漏：从日志到堆转储" class="headerlink" title="三、OOM与内存泄漏：从日志到堆转储"></a>三、OOM与内存泄漏：从日志到堆转储</h2><p>OOM不会总是立即崩溃，但日志中会留下明确的死亡轨迹。</p>
+<h3 id="3-1-常见OOM类型与日志关键词"><a href="#3-1-常见OOM类型与日志关键词" class="headerlink" title="3.1 常见OOM类型与日志关键词"></a>3.1 常见OOM类型与日志关键词</h3><table>
+<thead>
+<tr>
+<th>OOM类型</th>
+<th>日志关键词</th>
+<th>根因方向</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Java heap space</td>
+<td><code>java.lang.OutOfMemoryError: Java heap space</code></td>
+<td>大对象&#x2F;内存泄漏</td>
+</tr>
+<tr>
+<td>GC overhead</td>
+<td><code>GC overhead limit exceeded</code></td>
+<td>Full GC频繁且回收率低</td>
+</tr>
+<tr>
+<td>Metaspace</td>
+<td><code>OutOfMemoryError: Metaspace</code></td>
+<td>动态类加载过多</td>
+</tr>
+<tr>
+<td>Direct memory</td>
+<td><code>OutOfMemoryError: Direct buffer memory</code></td>
+<td>Netty&#x2F;NIO堆外内存</td>
+</tr>
+</tbody></table>
+<h3 id="3-2-自动堆转储配置"><a href="#3-2-自动堆转储配置" class="headerlink" title="3.2 自动堆转储配置"></a>3.2 自动堆转储配置</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># JVM启动参数</span></span><br><span class="line">-XX:+HeapDumpOnOutOfMemoryError</span><br><span class="line">-XX:HeapDumpPath=/data/dumps/heapdump.hprof</span><br><span class="line">-XX:OnOutOfMemoryError=<span class="string">&quot;sh /data/scripts/alert.sh %p&quot;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="3-3-在线诊断（不重启服务）"><a href="#3-3-在线诊断（不重启服务）" class="headerlink" title="3.3 在线诊断（不重启服务）"></a>3.3 在线诊断（不重启服务）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 获取堆内存直方图</span></span><br><span class="line">jmap -histo:live &lt;PID&gt; | <span class="built_in">head</span> -30</span><br><span class="line"></span><br><span class="line"><span class="comment"># 手动触发堆转储</span></span><br><span class="line">jmap -dump:format=b,file=/tmp/heap.hprof &lt;PID&gt;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看GC情况</span></span><br><span class="line">jstat -gcutil &lt;PID&gt; 1000 10</span><br></pre></td></tr></table></figure>
+
+<p><strong>可执行建议</strong>：使用 Arthas 在线诊断工具，无需重启即可分析：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 启动Arthas</span></span><br><span class="line">java -jar arthas-boot.jar &lt;PID&gt;</span><br><span class="line"><span class="comment"># 查看大对象</span></span><br><span class="line">heapdump --live /tmp/dump.hprof</span><br><span class="line"><span class="comment"># 监控方法执行耗时</span></span><br><span class="line">trace com.example.ServiceImpl methodName</span><br></pre></td></tr></table></figure>
+
+<h2 id="四、数据库连接池耗尽：健康检查的隐藏信号"><a href="#四、数据库连接池耗尽：健康检查的隐藏信号" class="headerlink" title="四、数据库连接池耗尽：健康检查的隐藏信号"></a>四、数据库连接池耗尽：健康检查的隐藏信号</h2><p>健康检查返回 <code>DOWN</code> 但服务进程存活，这是典型的资源耗尽场景。</p>
+<h3 id="4-1-健康检查暴露的数据库状态"><a href="#4-1-健康检查暴露的数据库状态" class="headerlink" title="4.1 健康检查暴露的数据库状态"></a>4.1 健康检查暴露的数据库状态</h3><figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;status&quot;</span><span class="punctuation">:</span> <span class="string">&quot;DOWN&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;components&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;db&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;status&quot;</span><span class="punctuation">:</span> <span class="string">&quot;DOWN&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;details&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">        <span class="attr">&quot;database&quot;</span><span class="punctuation">:</span> <span class="string">&quot;MySQL&quot;</span><span class="punctuation">,</span></span><br><span class="line">        <span class="attr">&quot;validationQuery&quot;</span><span class="punctuation">:</span> <span class="string">&quot;SELECT 1&quot;</span><span class="punctuation">,</span></span><br><span class="line">        <span class="attr">&quot;error&quot;</span><span class="punctuation">:</span> <span class="string">&quot;HikariPool-1 - Connection is not available&quot;</span></span><br><span class="line">      <span class="punctuation">&#125;</span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="4-2-日志中的连接池告警"><a href="#4-2-日志中的连接池告警" class="headerlink" title="4.2 日志中的连接池告警"></a>4.2 日志中的连接池告警</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">WARN  HikariPool-1 - Thread starvation or clock leap detected</span><br><span class="line">WARN  HikariPool-1 - Failed to obtain connection in 30000ms</span><br></pre></td></tr></table></figure>
+
+<h3 id="4-3-排查路径"><a href="#4-3-排查路径" class="headerlink" title="4.3 排查路径"></a>4.3 排查路径</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1. 查看数据库当前连接数</span></span><br><span class="line">SHOW PROCESSLIST;</span><br><span class="line">SHOW STATUS LIKE <span class="string">&#x27;Threads_connected&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 检查连接池配置</span></span><br><span class="line">grep -A5 hikari application.yml</span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 查找未关闭的连接（日志中的泄漏线索）</span></span><br><span class="line">grep -C3 <span class="string">&quot;leak&quot;</span> app.log</span><br></pre></td></tr></table></figure>
+
+<p><strong>连接池调优参考</strong>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">spring:</span></span><br><span class="line">  <span class="attr">datasource:</span></span><br><span class="line">    <span class="attr">hikari:</span></span><br><span class="line">      <span class="attr">maximum-pool-size:</span> <span class="number">20</span></span><br><span class="line">      <span class="attr">connection-timeout:</span> <span class="number">3000</span></span><br><span class="line">      <span class="attr">leak-detection-threshold:</span> <span class="number">60000</span></span><br></pre></td></tr></table></figure>
+
+<p><code>leak-detection-threshold</code> 开启后，连接超过60秒未归还会打印泄漏堆栈，这是定位慢查询和未关连接的利器。</p>
+<h2 id="五、依赖服务超时与熔断：链路日志追踪"><a href="#五、依赖服务超时与熔断：链路日志追踪" class="headerlink" title="五、依赖服务超时与熔断：链路日志追踪"></a>五、依赖服务超时与熔断：链路日志追踪</h2><p>下游服务超时是级联故障的起点，日志中的时间线是还原现场的关键。</p>
+<h3 id="5-1-超时日志特征"><a href="#5-1-超时日志特征" class="headerlink" title="5.1 超时日志特征"></a>5.1 超时日志特征</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ERROR FeignClient - Read timed out executing POST http://order-service/api/orders</span><br><span class="line">WARN  Hystrix - Command timeout, fallback triggered</span><br></pre></td></tr></table></figure>
+
+<h3 id="5-2-使用Trace-ID串联调用链"><a href="#5-2-使用Trace-ID串联调用链" class="headerlink" title="5.2 使用Trace ID串联调用链"></a>5.2 使用Trace ID串联调用链</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// MDC注入TraceId</span></span><br><span class="line"><span class="meta">@Component</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">TraceIdFilter</span> <span class="keyword">implements</span> <span class="title class_">Filter</span> &#123;</span><br><span class="line">    <span class="meta">@Override</span></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">doFilter</span><span class="params">(ServletRequest req, ServletResponse res, FilterChain chain)</span> &#123;</span><br><span class="line">        <span class="type">String</span> <span class="variable">traceId</span> <span class="operator">=</span> ((HttpServletRequest) req).getHeader(<span class="string">&quot;X-Trace-Id&quot;</span>);</span><br><span class="line">        <span class="keyword">if</span> (traceId == <span class="literal">null</span>) traceId = UUID.randomUUID().toString().replace(<span class="string">&quot;-&quot;</span>, <span class="string">&quot;&quot;</span>);</span><br><span class="line">        MDC.put(<span class="string">&quot;traceId&quot;</span>, traceId);</span><br><span class="line">        chain.doFilter(req, res);</span><br><span class="line">        MDC.clear();</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>日志格式配置：</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">pattern</span>&gt;</span>%d&#123;yyyy-MM-dd HH:mm:ss.SSS&#125; [%X&#123;traceId&#125;] %-5level %logger&#123;36&#125; - %msg%n<span class="tag">&lt;/<span class="name">pattern</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="5-3-快速定位超时根因"><a href="#5-3-快速定位超时根因" class="headerlink" title="5.3 快速定位超时根因"></a>5.3 快速定位超时根因</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 按TraceId串联全链路日志</span></span><br><span class="line">grep <span class="string">&quot;a1b2c3d4&quot;</span> /data/logs/*.<span class="built_in">log</span> | <span class="built_in">sort</span> -k1</span><br><span class="line"></span><br><span class="line"><span class="comment"># 统计各服务耗时分布</span></span><br><span class="line">grep <span class="string">&quot;duration&quot;</span> app.log | awk -F<span class="string">&#x27;duration=&#x27;</span> <span class="string">&#x27;&#123;print $2&#125;&#x27;</span> | <span class="built_in">sort</span> -n | <span class="built_in">tail</span> -20</span><br></pre></td></tr></table></figure>
+
+<p><strong>熔断配置建议</strong>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">resilience4j:</span></span><br><span class="line">  <span class="attr">circuitbreaker:</span></span><br><span class="line">    <span class="attr">instances:</span></span><br><span class="line">      <span class="attr">orderService:</span></span><br><span class="line">        <span class="attr">failure-rate-threshold:</span> <span class="number">50</span></span><br><span class="line">        <span class="attr">slow-call-rate-threshold:</span> <span class="number">60</span></span><br><span class="line">        <span class="attr">slow-call-duration-threshold:</span> <span class="string">2s</span></span><br><span class="line">        <span class="attr">wait-duration-in-open-state:</span> <span class="string">30s</span></span><br><span class="line">        <span class="attr">sliding-window-size:</span> <span class="number">20</span></span><br></pre></td></tr></table></figure>
+
+<h2 id="六、日志治理与告警自动化"><a href="#六、日志治理与告警自动化" class="headerlink" title="六、日志治理与告警自动化"></a>六、日志治理与告警自动化</h2><p>散落的日志毫无价值，结构化 + 告警才是运维闭环。</p>
+<h3 id="6-1-结构化日志输出"><a href="#6-1-结构化日志输出" class="headerlink" title="6.1 结构化日志输出"></a>6.1 结构化日志输出</h3><figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">&lt;!-- logback-spring.xml --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">appender</span> <span class="attr">name</span>=<span class="string">&quot;JSON&quot;</span> <span class="attr">class</span>=<span class="string">&quot;ch.qos.logback.core.ConsoleAppender&quot;</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">encoder</span> <span class="attr">class</span>=<span class="string">&quot;net.logstash.logback.encoder.LogstashEncoder&quot;</span>&gt;</span></span><br><span class="line">        <span class="tag">&lt;<span class="name">customFields</span>&gt;</span>&#123;&quot;app&quot;:&quot;order-service&quot;,&quot;env&quot;:&quot;prod&quot;&#125;<span class="tag">&lt;/<span class="name">customFields</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;/<span class="name">encoder</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">appender</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>输出示例：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span><span class="attr">&quot;@timestamp&quot;</span><span class="punctuation">:</span><span class="string">&quot;2024-01-15T10:30:00.123Z&quot;</span><span class="punctuation">,</span><span class="attr">&quot;level&quot;</span><span class="punctuation">:</span><span class="string">&quot;ERROR&quot;</span><span class="punctuation">,</span><span class="attr">&quot;logger&quot;</span><span class="punctuation">:</span><span class="string">&quot;c.e.OrderService&quot;</span><span class="punctuation">,</span><span class="attr">&quot;message&quot;</span><span class="punctuation">:</span><span class="string">&quot;order creation failed&quot;</span><span class="punctuation">,</span><span class="attr">&quot;traceId&quot;</span><span class="punctuation">:</span><span class="string">&quot;a1b2c3d4&quot;</span><span class="punctuation">,</span><span class="attr">&quot;app&quot;</span><span class="punctuation">:</span><span class="string">&quot;order-service&quot;</span><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="6-2-关键告警规则"><a href="#6-2-关键告警规则" class="headerlink" title="6.2 关键告警规则"></a>6.2 关键告警规则</h3><table>
+<thead>
+<tr>
+<th>告警项</th>
+<th>日志关键词</th>
+<th>触发条件</th>
+<th>告警级别</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>服务不可用</td>
+<td><code>Started.*failed</code></td>
+<td>1次&#x2F;5分钟</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>OOM预兆</td>
+<td><code>Full GC</code></td>
+<td>&gt;5次&#x2F;分钟</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>连接池耗尽</td>
+<td><code>Connection is not available</code></td>
+<td>&gt;3次&#x2F;分钟</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>下游超时</td>
+<td><code>Read timed out</code></td>
+<td>&gt;10次&#x2F;分钟</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>熔断触发</td>
+<td><code>circuit breaker opened</code></td>
+<td>任意1次</td>
+<td>P1</td>
+</tr>
+</tbody></table>
+<h3 id="6-3-ELK-Alertmanager-联动"><a href="#6-3-ELK-Alertmanager-联动" class="headerlink" title="6.3 ELK + Alertmanager 联动"></a>6.3 ELK + Alertmanager 联动</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Elasticsearch查询：最近5分钟ERROR日志按服务聚合</span></span><br><span class="line">curl -X GET <span class="string">&quot;localhost:9200/app-logs-*/_search&quot;</span> -H <span class="string">&#x27;Content-Type: application/json&#x27;</span> -d<span class="string">&#x27;</span></span><br><span class="line"><span class="string">&#123;</span></span><br><span class="line"><span class="string">  &quot;query&quot;: &#123;</span></span><br><span class="line"><span class="string">    &quot;bool&quot;: &#123;</span></span><br><span class="line"><span class="string">      &quot;must&quot;: [</span></span><br><span class="line"><span class="string">        &#123;&quot;match&quot;: &#123;&quot;level&quot;: &quot;ERROR&quot;&#125;&#125;,</span></span><br><span class="line"><span class="string">        &#123;&quot;range&quot;: &#123;&quot;@timestamp&quot;: &#123;&quot;gte&quot;: &quot;now-5m&quot;&#125;&#125;&#125;</span></span><br><span class="line"><span class="string">      ]</span></span><br><span class="line"><span class="string">    &#125;</span></span><br><span class="line"><span class="string">  &#125;,</span></span><br><span class="line"><span class="string">  &quot;aggs&quot;: &#123;</span></span><br><span class="line"><span class="string">    &quot;by_app&quot;: &#123;&quot;terms&quot;: &#123;&quot;field&quot;: &quot;app.keyword&quot;&#125;&#125;</span></span><br><span class="line"><span class="string">  &#125;</span></span><br><span class="line"><span class="string">&#125;</span></span><br><span class="line"><span class="string">&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>落地检查清单</strong>：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 健康检查端点已暴露且K8s探针已配置</li>
+<li><input disabled="" type="checkbox"> OOM自动堆转储参数已添加</li>
+<li><input disabled="" type="checkbox"> 日志包含TraceId且全链路贯通</li>
+<li><input disabled="" type="checkbox"> ERROR级别日志已接入告警</li>
+<li><input disabled="" type="checkbox"> 连接池泄漏检测已开启</li>
+<li><input disabled="" type="checkbox"> 熔断器慢调用阈值已配置</li>
+</ul>
+<p>健康检查告诉你”是否坏了”，日志告诉你”哪里坏了”。两者配合使用，配合结构化的日志输出和自动化告警，才能在故障发生的黄金5分钟内完成定位和恢复。</p>
+
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="陈望明"
+      src="/images/qfcf.jpg">
+  <p class="site-author-name" itemprop="name">陈望明</p>
+  <div class="site-description" itemprop="description">纵有疾风起，人生不言弃！</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">3</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/chen-wangming" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;chen-wangming" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 2018 – 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">陈望明</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-area"></i>
+    </span>
+    <span title="站点总字数">6k</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="站点阅读时长">6 分钟</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+  <script defer src="//cdn.jsdelivr.net/gh/theme-next/theme-next-three@1/three.min.js"></script>
+    <script defer src="//cdn.jsdelivr.net/gh/theme-next/theme-next-three@1/canvas_sphere.min.js"></script>
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+  
+
+
+</body>
+</html>
