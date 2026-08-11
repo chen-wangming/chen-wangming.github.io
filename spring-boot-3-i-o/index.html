@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 8.1.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/pace-js@1/themes/blue/pace-theme-minimal.css">
+  <script src="//cdn.jsdelivr.net/npm/pace-js@1/pace.min.js"></script>
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"chen-wangming.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="本文是对原有中文文章的生产加固修订，继续沿用原 slug 与原 URL。修订后的标题、正文语言和技术范围保持一致。本文基线为 JDK 21 + Spring Boot 3.2 及以上版本；涉及 JDK 24 的内容会单独标注，避免把后续版本能力误写为 JDK 21 已具备。  1. 先明确版本边界虚拟线程已经在 JDK 21 正式交付。JEP 444 的状态为 Delivered，Release">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spring Boot 3 虚拟线程处理批量阻塞 I&#x2F;O：生产加固实践（配置验证、超时取消、失败聚合与 JFR）">
+<meta property="og:url" content="https://chen-wangming.github.io/spring-boot-3-i-o/index.html">
+<meta property="og:site_name" content="Chen&#39;s Blog">
+<meta property="og:description" content="本文是对原有中文文章的生产加固修订，继续沿用原 slug 与原 URL。修订后的标题、正文语言和技术范围保持一致。本文基线为 JDK 21 + Spring Boot 3.2 及以上版本；涉及 JDK 24 的内容会单独标注，避免把后续版本能力误写为 JDK 21 已具备。  1. 先明确版本边界虚拟线程已经在 JDK 21 正式交付。JEP 444 的状态为 Delivered，Release">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-08-09T14:35:05.441Z">
+<meta property="article:modified_time" content="2026-08-09T14:35:05.441Z">
+<meta property="article:author" content="陈望明">
+<meta property="article:tag" content="Java,数据库,SQL,Spring,中间件">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://chen-wangming.github.io/spring-boot-3-i-o/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>Spring Boot 3 虚拟线程处理批量阻塞 I/O：生产加固实践（配置验证、超时取消、失败聚合与 JFR） | Chen's Blog</title>
+  
+
+
+  <script>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?f2463d3e8bcc3612c168634094bbb9b4";
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(hm, s);
+    })();
+  </script>
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">Chen's Blog</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签<span class="badge">0</span></a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类<span class="badge">0</span></a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档<span class="badge">4</span></a>
+
+  </li>
+        <li class="menu-item menu-item-commonweal">
+
+    <a href="/404/" rel="section"><i class="fa fa-heartbeat fa-fw"></i>公益 404</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://chen-wangming.github.io/spring-boot-3-i-o/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/qfcf.jpg">
+      <meta itemprop="name" content="陈望明">
+      <meta itemprop="description" content="纵有疾风起，人生不言弃！">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Chen's Blog">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Spring Boot 3 虚拟线程处理批量阻塞 I/O：生产加固实践（配置验证、超时取消、失败聚合与 JFR）
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-08-09 22:35:05" itemprop="dateCreated datePublished" datetime="2026-08-09T22:35:05+08:00">2026-08-09</time>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span><br>
+            <span class="post-meta-item" title="本文字数">
+              <span class="post-meta-item-icon">
+                <i class="far fa-file-word"></i>
+              </span>
+                <span class="post-meta-item-text">本文字数：</span>
+              <span>15k</span>
+            </span>
+            <span class="post-meta-item" title="阅读时长">
+              <span class="post-meta-item-icon">
+                <i class="far fa-clock"></i>
+              </span>
+                <span class="post-meta-item-text">阅读时长 &asymp;</span>
+              <span>14 分钟</span>
+            </span>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <blockquote>
+<p>本文是对原有中文文章的生产加固修订，继续沿用原 slug 与原 URL。修订后的标题、正文语言和技术范围保持一致。本文基线为 <strong>JDK 21 + Spring Boot 3.2 及以上版本</strong>；涉及 JDK 24 的内容会单独标注，避免把后续版本能力误写为 JDK 21 已具备。</p>
+</blockquote>
+<h2 id="1-先明确版本边界"><a href="#1-先明确版本边界" class="headerlink" title="1. 先明确版本边界"></a>1. 先明确版本边界</h2><p>虚拟线程已经在 JDK 21 正式交付。JEP 444 的状态为 Delivered，Release 为 21，因此在 JDK 21 中使用 <code>Thread.ofVirtual()</code>、<code>Thread.startVirtualThread(...)</code> 和 <code>Executors.newVirtualThreadPerTaskExecutor()</code> 不需要启用预览特性。</p>
+<p>Spring Boot 从 3.2 开始提供虚拟线程集成。在 Java 21 或更高版本上，可以通过下面的配置启用：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">spring:</span></span><br><span class="line">  <span class="attr">threads:</span></span><br><span class="line">    <span class="attr">virtual:</span></span><br><span class="line">      <span class="attr">enabled:</span> <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+
+<p>如果应用主要依赖 <code>@Scheduled</code> 等后台任务维持进程存活，还应考虑：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">spring:</span></span><br><span class="line">  <span class="attr">main:</span></span><br><span class="line">    <span class="attr">keep-alive:</span> <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+
+<p>原因是虚拟线程属于 daemon thread；当 JVM 中只剩 daemon thread 时，进程可以退出。这个配置不是所有 Web 应用都必需，但对没有其他非 daemon thread 的任务型应用尤其重要。</p>
+<p>版本差异必须明确区分：</p>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th align="right">实际版本</th>
+<th>生产含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>虚拟线程正式交付</td>
+<td align="right">JDK 21 &#x2F; JEP 444</td>
+<td>可在正式生产基线使用，无需 <code>--enable-preview</code></td>
+</tr>
+<tr>
+<td>Spring Boot 虚拟线程开关</td>
+<td align="right">Spring Boot 3.2</td>
+<td>使用 <code>spring.threads.virtual.enabled=true</code></td>
+</tr>
+<tr>
+<td><code>synchronized</code> 场景大幅消除 pinning</td>
+<td align="right">JDK 24 &#x2F; JEP 491</td>
+<td><strong>不是 JDK 21 能力</strong>；JDK 21 仍需关注 monitor pinning</td>
+</tr>
+<tr>
+<td><code>CompletableFuture.cancel(true)</code> 中断运行任务</td>
+<td align="right">不支持</td>
+<td><code>mayInterruptIfRunning</code> 对 <code>CompletableFuture</code> 没有效果</td>
+</tr>
+</tbody></table>
+<h2 id="2-虚拟线程适合什么，不适合什么"><a href="#2-虚拟线程适合什么，不适合什么" class="headerlink" title="2. 虚拟线程适合什么，不适合什么"></a>2. 虚拟线程适合什么，不适合什么</h2><p>虚拟线程主要解决的是“线程因阻塞 I&#x2F;O 长时间占用平台线程”的扩展性问题，例如：</p>
+<ul>
+<li>JDBC 查询；</li>
+<li>同步 HTTP 调用；</li>
+<li>文件读写；</li>
+<li>阻塞式消息或 RPC 客户端；</li>
+<li>一个请求或批次项对应一条清晰同步调用链的业务。</li>
+</ul>
+<p>它不会让 CPU 密集计算自动变快。大量 JSON 计算、压缩、加密、图像处理或复杂规则计算仍受 CPU 核数限制。虚拟线程也不会扩大数据库连接池、HTTP 连接池、文件句柄和下游限流额度。</p>
+<p>因此生产设计应遵循两个原则：</p>
+<ol>
+<li><strong>虚拟线程负责承载阻塞任务。</strong></li>
+<li><strong>Semaphore、连接池和下游限流负责控制稀缺资源。</strong></li>
+</ol>
+<p>不要为了“控制虚拟线程数量”重新建立一个固定大小的虚拟线程池。对于数据库连接、第三方接口并发等有限资源，应使用 <code>Semaphore</code> 或资源池本身进行准入控制。</p>
+<h2 id="3-配置后必须验证任务真的运行在虚拟线程上"><a href="#3-配置后必须验证任务真的运行在虚拟线程上" class="headerlink" title="3. 配置后必须验证任务真的运行在虚拟线程上"></a>3. 配置后必须验证任务真的运行在虚拟线程上</h2><p>配置存在并不等于所有代码路径都会切换为虚拟线程。Spring Boot 管理的异步执行器和调度器可以使用虚拟线程，但应用自行创建的 <code>ThreadPoolExecutor</code>、第三方框架内部执行器或显式指定的平台线程工厂不会自动改变。</p>
+<p>最直接的运行时验证是：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Thread</span> <span class="variable">current</span> <span class="operator">=</span> Thread.currentThread();</span><br><span class="line">System.out.printf(</span><br><span class="line">        <span class="string">&quot;thread=%s virtual=%s%n&quot;</span>,</span><br><span class="line">        current.getName(),</span><br><span class="line">        current.isVirtual());</span><br></pre></td></tr></table></figure>
+
+<p>验收标准应检查 <code>Thread.isVirtual()</code>，不要依赖线程名称猜测。线程名称可以因 Spring Boot 版本、线程工厂或业务配置而变化。</p>
+<p>对于批量任务，还可以生成包含虚拟线程的线程转储：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">jcmd &lt;pid&gt; Thread.dump_to_file -format=json /tmp/threads.json</span><br></pre></td></tr></table></figure>
+
+<p>JSON 线程转储适合程序化分析，可检查目标任务栈中的 <code>virtual: true</code>。传统的 <code>Thread.print</code> 也有诊断价值，但在大量虚拟线程场景下，<code>Thread.dump_to_file</code> 更适合完整观察和工具处理。</p>
+<h2 id="4-用显式准入控制保护数据库和外部接口"><a href="#4-用显式准入控制保护数据库和外部接口" class="headerlink" title="4. 用显式准入控制保护数据库和外部接口"></a>4. 用显式准入控制保护数据库和外部接口</h2><p>下面的完整示例只依赖 JDK 21，包含：</p>
+<ul>
+<li><code>newVirtualThreadPerTaskExecutor()</code>；</li>
+<li><code>Semaphore</code> 下游并发上限；</li>
+<li>准入等待超时；</li>
+<li>单项执行 deadline；</li>
+<li><code>Future.cancel(true)</code> 的协作式取消请求；</li>
+<li>transient&#x2F;permanent failure 分类；</li>
+<li>批次结果聚合；</li>
+<li>可预测的 executor 关闭流程。</li>
+</ul>
+<p>该示例已使用以下命令独立编译并运行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">javac --release 21 VirtualThreadBatchProcessor.java</span><br><span class="line">java VirtualThreadBatchProcessor</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br><span class="line">195</span><br><span class="line">196</span><br><span class="line">197</span><br><span class="line">198</span><br><span class="line">199</span><br><span class="line">200</span><br><span class="line">201</span><br><span class="line">202</span><br><span class="line">203</span><br><span class="line">204</span><br><span class="line">205</span><br><span class="line">206</span><br><span class="line">207</span><br><span class="line">208</span><br><span class="line">209</span><br><span class="line">210</span><br><span class="line">211</span><br><span class="line">212</span><br><span class="line">213</span><br><span class="line">214</span><br><span class="line">215</span><br><span class="line">216</span><br><span class="line">217</span><br><span class="line">218</span><br><span class="line">219</span><br><span class="line">220</span><br><span class="line">221</span><br><span class="line">222</span><br><span class="line">223</span><br><span class="line">224</span><br><span class="line">225</span><br><span class="line">226</span><br><span class="line">227</span><br><span class="line">228</span><br><span class="line">229</span><br><span class="line">230</span><br><span class="line">231</span><br><span class="line">232</span><br><span class="line">233</span><br><span class="line">234</span><br><span class="line">235</span><br><span class="line">236</span><br><span class="line">237</span><br><span class="line">238</span><br><span class="line">239</span><br><span class="line">240</span><br><span class="line">241</span><br><span class="line">242</span><br><span class="line">243</span><br><span class="line">244</span><br><span class="line">245</span><br><span class="line">246</span><br><span class="line">247</span><br><span class="line">248</span><br><span class="line">249</span><br><span class="line">250</span><br><span class="line">251</span><br><span class="line">252</span><br><span class="line">253</span><br><span class="line">254</span><br><span class="line">255</span><br><span class="line">256</span><br><span class="line">257</span><br><span class="line">258</span><br><span class="line">259</span><br><span class="line">260</span><br><span class="line">261</span><br><span class="line">262</span><br><span class="line">263</span><br><span class="line">264</span><br><span class="line">265</span><br><span class="line">266</span><br><span class="line">267</span><br><span class="line">268</span><br><span class="line">269</span><br><span class="line">270</span><br><span class="line">271</span><br><span class="line">272</span><br><span class="line">273</span><br><span class="line">274</span><br><span class="line">275</span><br><span class="line">276</span><br><span class="line">277</span><br><span class="line">278</span><br><span class="line">279</span><br><span class="line">280</span><br><span class="line">281</span><br><span class="line">282</span><br><span class="line">283</span><br><span class="line">284</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> java.time.Duration;</span><br><span class="line"><span class="keyword">import</span> java.util.ArrayList;</span><br><span class="line"><span class="keyword">import</span> java.util.List;</span><br><span class="line"><span class="keyword">import</span> java.util.Objects;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.CancellationException;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.ExecutionException;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.ExecutorService;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.Executors;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.Future;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.Semaphore;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.TimeUnit;</span><br><span class="line"><span class="keyword">import</span> java.util.concurrent.TimeoutException;</span><br><span class="line"><span class="keyword">import</span> java.util.logging.Level;</span><br><span class="line"><span class="keyword">import</span> java.util.logging.Logger;</span><br><span class="line"></span><br><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * JDK 21-only example: virtual-thread-per-task execution with explicit admission</span></span><br><span class="line"><span class="comment"> * control, per-item deadlines, cooperative cancellation, and typed aggregation.</span></span><br><span class="line"><span class="comment"> */</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">final</span> <span class="keyword">class</span> <span class="title class_">VirtualThreadBatchProcessor</span> <span class="keyword">implements</span> <span class="title class_">AutoCloseable</span> &#123;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">static</span> <span class="keyword">final</span> <span class="type">Logger</span> <span class="variable">LOGGER</span> <span class="operator">=</span></span><br><span class="line">            Logger.getLogger(VirtualThreadBatchProcessor.class.getName());</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">record</span> <span class="title class_">BatchItem</span><span class="params">(<span class="type">long</span> id, String payload)</span> &#123;</span><br><span class="line">        <span class="keyword">public</span> BatchItem &#123;</span><br><span class="line">            Objects.requireNonNull(payload, <span class="string">&quot;payload&quot;</span>);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">enum</span> <span class="title class_">FailureKind</span> &#123;</span><br><span class="line">        OVERLOADED,</span><br><span class="line">        TIMEOUT,</span><br><span class="line">        INTERRUPTED,</span><br><span class="line">        TRANSIENT,</span><br><span class="line">        PERMANENT,</span><br><span class="line">        UNEXPECTED</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">sealed</span> <span class="keyword">interface</span> <span class="title class_">BatchResult</span> <span class="keyword">permits</span> Success, Failure &#123;</span><br><span class="line">        <span class="type">long</span> <span class="title function_">itemId</span><span class="params">()</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">record</span> <span class="title class_">Success</span><span class="params">(<span class="type">long</span> itemId, String value)</span> <span class="keyword">implements</span> <span class="title class_">BatchResult</span> &#123;</span><br><span class="line">        <span class="keyword">public</span> Success &#123;</span><br><span class="line">            Objects.requireNonNull(value, <span class="string">&quot;value&quot;</span>);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">record</span> <span class="title class_">Failure</span><span class="params">(</span></span><br><span class="line"><span class="params">            <span class="type">long</span> itemId,</span></span><br><span class="line"><span class="params">            FailureKind kind,</span></span><br><span class="line"><span class="params">            String message,</span></span><br><span class="line"><span class="params">            <span class="type">boolean</span> retryable</span></span><br><span class="line"><span class="params">    )</span> <span class="keyword">implements</span> <span class="title class_">BatchResult</span> &#123;</span><br><span class="line">        <span class="keyword">public</span> Failure &#123;</span><br><span class="line">            Objects.requireNonNull(kind, <span class="string">&quot;kind&quot;</span>);</span><br><span class="line">            Objects.requireNonNull(message, <span class="string">&quot;message&quot;</span>);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="meta">@FunctionalInterface</span></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">interface</span> <span class="title class_">BlockingOperation</span> &#123;</span><br><span class="line">        String <span class="title function_">execute</span><span class="params">(BatchItem item)</span> <span class="keyword">throws</span> Exception;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">static</span> <span class="keyword">final</span> <span class="keyword">class</span> <span class="title class_">TransientBatchException</span> <span class="keyword">extends</span> <span class="title class_">Exception</span> &#123;</span><br><span class="line">        <span class="keyword">public</span> <span class="title function_">TransientBatchException</span><span class="params">(String message)</span> &#123;</span><br><span class="line">            <span class="built_in">super</span>(message);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">static</span> <span class="keyword">final</span> <span class="keyword">class</span> <span class="title class_">PermanentBatchException</span> <span class="keyword">extends</span> <span class="title class_">Exception</span> &#123;</span><br><span class="line">        <span class="keyword">public</span> <span class="title function_">PermanentBatchException</span><span class="params">(String message)</span> &#123;</span><br><span class="line">            <span class="built_in">super</span>(message);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">record</span> <span class="title class_">Submitted</span><span class="params">(</span></span><br><span class="line"><span class="params">            BatchItem item,</span></span><br><span class="line"><span class="params">            Future&lt;BatchResult&gt; future,</span></span><br><span class="line"><span class="params">            <span class="type">long</span> deadlineNanos</span></span><br><span class="line"><span class="params">    )</span> &#123;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> Semaphore downstreamPermits;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> Duration admissionTimeout;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> Duration taskTimeout;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> BlockingOperation operation;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> ExecutorService executor;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="title function_">VirtualThreadBatchProcessor</span><span class="params">(</span></span><br><span class="line"><span class="params">            <span class="type">int</span> maxConcurrentDownstreamCalls,</span></span><br><span class="line"><span class="params">            Duration admissionTimeout,</span></span><br><span class="line"><span class="params">            Duration taskTimeout,</span></span><br><span class="line"><span class="params">            BlockingOperation operation</span></span><br><span class="line"><span class="params">    )</span> &#123;</span><br><span class="line">        <span class="keyword">if</span> (maxConcurrentDownstreamCalls &lt;= <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalArgumentException</span>(</span><br><span class="line">                    <span class="string">&quot;maxConcurrentDownstreamCalls must be positive&quot;</span>);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="built_in">this</span>.admissionTimeout = requirePositive(admissionTimeout, <span class="string">&quot;admissionTimeout&quot;</span>);</span><br><span class="line">        <span class="built_in">this</span>.taskTimeout = requirePositive(taskTimeout, <span class="string">&quot;taskTimeout&quot;</span>);</span><br><span class="line">        <span class="built_in">this</span>.operation = Objects.requireNonNull(operation, <span class="string">&quot;operation&quot;</span>);</span><br><span class="line">        <span class="built_in">this</span>.downstreamPermits = <span class="keyword">new</span> <span class="title class_">Semaphore</span>(maxConcurrentDownstreamCalls);</span><br><span class="line">        <span class="built_in">this</span>.executor = Executors.newVirtualThreadPerTaskExecutor();</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">/**</span></span><br><span class="line"><span class="comment">     * Processes a bounded input page concurrently. Callers should page very large</span></span><br><span class="line"><span class="comment">     * datasets rather than materializing an unbounded number of Future instances.</span></span><br><span class="line"><span class="comment">     */</span></span><br><span class="line">    <span class="keyword">public</span> List&lt;BatchResult&gt; <span class="title function_">process</span><span class="params">(List&lt;BatchItem&gt; items)</span></span><br><span class="line">            <span class="keyword">throws</span> InterruptedException &#123;</span><br><span class="line">        Objects.requireNonNull(items, <span class="string">&quot;items&quot;</span>);</span><br><span class="line"></span><br><span class="line">        List&lt;Submitted&gt; submitted = <span class="keyword">new</span> <span class="title class_">ArrayList</span>&lt;&gt;(items.size());</span><br><span class="line">        <span class="keyword">for</span> (BatchItem item : items) &#123;</span><br><span class="line">            Objects.requireNonNull(item, <span class="string">&quot;items must not contain null&quot;</span>);</span><br><span class="line">            <span class="type">long</span> <span class="variable">deadline</span> <span class="operator">=</span> System.nanoTime() + taskTimeout.toNanos();</span><br><span class="line">            Future&lt;BatchResult&gt; future = executor.submit(() -&gt; executeBounded(item));</span><br><span class="line">            submitted.add(<span class="keyword">new</span> <span class="title class_">Submitted</span>(item, future, deadline));</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        List&lt;BatchResult&gt; results = <span class="keyword">new</span> <span class="title class_">ArrayList</span>&lt;&gt;(submitted.size());</span><br><span class="line">        <span class="keyword">try</span> &#123;</span><br><span class="line">            <span class="keyword">for</span> (Submitted task : submitted) &#123;</span><br><span class="line">                results.add(await(task));</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">return</span> List.copyOf(results);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (InterruptedException interrupted) &#123;</span><br><span class="line">            cancelAll(submitted);</span><br><span class="line">            Thread.currentThread().interrupt();</span><br><span class="line">            <span class="keyword">throw</span> interrupted;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> BatchResult <span class="title function_">executeBounded</span><span class="params">(BatchItem item)</span> &#123;</span><br><span class="line">        <span class="type">boolean</span> <span class="variable">acquired</span> <span class="operator">=</span> <span class="literal">false</span>;</span><br><span class="line">        <span class="keyword">try</span> &#123;</span><br><span class="line">            acquired = downstreamPermits.tryAcquire(</span><br><span class="line">                    admissionTimeout.toNanos(), TimeUnit.NANOSECONDS);</span><br><span class="line">            <span class="keyword">if</span> (!acquired) &#123;</span><br><span class="line">                <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                        item.id(),</span><br><span class="line">                        FailureKind.OVERLOADED,</span><br><span class="line">                        <span class="string">&quot;downstream admission timeout&quot;</span>,</span><br><span class="line">                        <span class="literal">true</span>);</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="type">String</span> <span class="variable">value</span> <span class="operator">=</span> operation.execute(item);</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Success</span>(item.id(), value);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (InterruptedException interrupted) &#123;</span><br><span class="line">            Thread.currentThread().interrupt();</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                    item.id(),</span><br><span class="line">                    FailureKind.INTERRUPTED,</span><br><span class="line">                    <span class="string">&quot;task observed interruption&quot;</span>,</span><br><span class="line">                    <span class="literal">true</span>);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (TransientBatchException transientFailure) &#123;</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                    item.id(),</span><br><span class="line">                    FailureKind.TRANSIENT,</span><br><span class="line">                    safeMessage(transientFailure),</span><br><span class="line">                    <span class="literal">true</span>);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (PermanentBatchException permanentFailure) &#123;</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                    item.id(),</span><br><span class="line">                    FailureKind.PERMANENT,</span><br><span class="line">                    safeMessage(permanentFailure),</span><br><span class="line">                    <span class="literal">false</span>);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (Exception unexpected) &#123;</span><br><span class="line">            LOGGER.log(Level.WARNING,</span><br><span class="line">                    <span class="string">&quot;Unexpected batch failure for item &quot;</span> + item.id(), unexpected);</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                    item.id(),</span><br><span class="line">                    FailureKind.UNEXPECTED,</span><br><span class="line">                    unexpected.getClass().getSimpleName() + <span class="string">&quot;: &quot;</span> + safeMessage(unexpected),</span><br><span class="line">                    <span class="literal">false</span>);</span><br><span class="line">        &#125; <span class="keyword">finally</span> &#123;</span><br><span class="line">            <span class="keyword">if</span> (acquired) &#123;</span><br><span class="line">                downstreamPermits.release();</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> BatchResult <span class="title function_">await</span><span class="params">(Submitted task)</span> <span class="keyword">throws</span> InterruptedException &#123;</span><br><span class="line">        <span class="type">long</span> <span class="variable">remainingNanos</span> <span class="operator">=</span> task.deadlineNanos() - System.nanoTime();</span><br><span class="line">        <span class="keyword">if</span> (remainingNanos &lt;= <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">return</span> timeout(task, <span class="string">&quot;deadline elapsed before result collection&quot;</span>);</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">try</span> &#123;</span><br><span class="line">            <span class="keyword">return</span> task.future().get(remainingNanos, TimeUnit.NANOSECONDS);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (TimeoutException timeout) &#123;</span><br><span class="line">            <span class="keyword">return</span> timeout(task, <span class="string">&quot;per-item execution deadline exceeded&quot;</span>);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (CancellationException cancelled) &#123;</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                    task.item().id(),</span><br><span class="line">                    FailureKind.INTERRUPTED,</span><br><span class="line">                    <span class="string">&quot;task was cancelled&quot;</span>,</span><br><span class="line">                    <span class="literal">true</span>);</span><br><span class="line">        &#125; <span class="keyword">catch</span> (ExecutionException executionFailure) &#123;</span><br><span class="line">            <span class="type">Throwable</span> <span class="variable">cause</span> <span class="operator">=</span> executionFailure.getCause();</span><br><span class="line">            <span class="type">String</span> <span class="variable">type</span> <span class="operator">=</span> cause == <span class="literal">null</span></span><br><span class="line">                    ? executionFailure.getClass().getSimpleName()</span><br><span class="line">                    : cause.getClass().getSimpleName();</span><br><span class="line">            <span class="type">String</span> <span class="variable">message</span> <span class="operator">=</span> cause == <span class="literal">null</span></span><br><span class="line">                    ? safeMessage(executionFailure)</span><br><span class="line">                    : safeMessage(cause);</span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                    task.item().id(),</span><br><span class="line">                    FailureKind.UNEXPECTED,</span><br><span class="line">                    type + <span class="string">&quot;: &quot;</span> + message,</span><br><span class="line">                    <span class="literal">false</span>);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> BatchResult <span class="title function_">timeout</span><span class="params">(Submitted task, String reason)</span> &#123;</span><br><span class="line">        <span class="comment">// Future.cancel(true) requests interruption when the implementation knows</span></span><br><span class="line">        <span class="comment">// the runner. It does not prove that the blocking library stopped.</span></span><br><span class="line">        <span class="type">boolean</span> <span class="variable">cancellationRequested</span> <span class="operator">=</span> task.future().cancel(<span class="literal">true</span>);</span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Failure</span>(</span><br><span class="line">                task.item().id(),</span><br><span class="line">                FailureKind.TIMEOUT,</span><br><span class="line">                reason + <span class="string">&quot;; cancellationRequested=&quot;</span> + cancellationRequested,</span><br><span class="line">                <span class="literal">true</span>);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">static</span> <span class="keyword">void</span> <span class="title function_">cancelAll</span><span class="params">(List&lt;Submitted&gt; submitted)</span> &#123;</span><br><span class="line">        <span class="keyword">for</span> (Submitted task : submitted) &#123;</span><br><span class="line">            task.future().cancel(<span class="literal">true</span>);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">static</span> Duration <span class="title function_">requirePositive</span><span class="params">(Duration value, String name)</span> &#123;</span><br><span class="line">        Objects.requireNonNull(value, name);</span><br><span class="line">        <span class="keyword">if</span> (value.isZero() || value.isNegative()) &#123;</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalArgumentException</span>(name + <span class="string">&quot; must be positive&quot;</span>);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> value;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">static</span> String <span class="title function_">safeMessage</span><span class="params">(Throwable throwable)</span> &#123;</span><br><span class="line">        <span class="type">String</span> <span class="variable">message</span> <span class="operator">=</span> throwable.getMessage();</span><br><span class="line">        <span class="keyword">return</span> message == <span class="literal">null</span> || message.isBlank() ? <span class="string">&quot;no detail&quot;</span> : message;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="meta">@Override</span></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">close</span><span class="params">()</span> &#123;</span><br><span class="line">        executor.shutdown();</span><br><span class="line">        <span class="keyword">try</span> &#123;</span><br><span class="line">            <span class="keyword">if</span> (!executor.awaitTermination(<span class="number">30</span>, TimeUnit.SECONDS)) &#123;</span><br><span class="line">                List&lt;Runnable&gt; notStarted = executor.shutdownNow();</span><br><span class="line">                LOGGER.warning(() -&gt; <span class="string">&quot;Forced executor shutdown; notStarted=&quot;</span></span><br><span class="line">                        + notStarted.size());</span><br><span class="line">                <span class="keyword">if</span> (!executor.awaitTermination(<span class="number">30</span>, TimeUnit.SECONDS)) &#123;</span><br><span class="line">                    LOGGER.severe(<span class="string">&quot;Virtual-thread executor did not terminate&quot;</span>);</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125; <span class="keyword">catch</span> (InterruptedException interrupted) &#123;</span><br><span class="line">            executor.shutdownNow();</span><br><span class="line">            Thread.currentThread().interrupt();</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">static</span> <span class="keyword">void</span> <span class="title function_">main</span><span class="params">(String[] args)</span> <span class="keyword">throws</span> Exception &#123;</span><br><span class="line">        <span class="keyword">try</span> (<span class="type">VirtualThreadBatchProcessor</span> <span class="variable">processor</span> <span class="operator">=</span></span><br><span class="line">                     <span class="keyword">new</span> <span class="title class_">VirtualThreadBatchProcessor</span>(</span><br><span class="line">                             <span class="number">4</span>,</span><br><span class="line">                             Duration.ofSeconds(<span class="number">1</span>),</span><br><span class="line">                             Duration.ofSeconds(<span class="number">2</span>),</span><br><span class="line">                             item -&gt; &#123;</span><br><span class="line">                                 Thread.sleep(<span class="number">50</span>);</span><br><span class="line">                                 <span class="keyword">return</span> item.payload().toUpperCase();</span><br><span class="line">                             &#125;)) &#123;</span><br><span class="line">            List&lt;BatchResult&gt; results = processor.process(List.of(</span><br><span class="line">                    <span class="keyword">new</span> <span class="title class_">BatchItem</span>(<span class="number">1</span>, <span class="string">&quot;alpha&quot;</span>),</span><br><span class="line">                    <span class="keyword">new</span> <span class="title class_">BatchItem</span>(<span class="number">2</span>, <span class="string">&quot;beta&quot;</span>),</span><br><span class="line">                    <span class="keyword">new</span> <span class="title class_">BatchItem</span>(<span class="number">3</span>, <span class="string">&quot;gamma&quot;</span>)));</span><br><span class="line">            results.forEach(System.out::println);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="4-1-为什么在任务内部获取-Semaphore"><a href="#4-1-为什么在任务内部获取-Semaphore" class="headerlink" title="4.1 为什么在任务内部获取 Semaphore"></a>4.1 为什么在任务内部获取 Semaphore</h3><p>如果先获取 permit，再提交任务，而任务在真正开始前被取消，任务中的 <code>finally</code> 不会执行，容易造成 permit 泄漏。示例让任务启动后再执行 <code>tryAcquire</code>，无论成功、异常还是中断，都由同一条 <code>finally</code> 路径释放 permit。</p>
+<p>这会允许一部分虚拟线程等待 permit，但虚拟线程本身成本较低；真正受保护的是数据库连接、HTTP 并发等稀缺资源。对于百万级输入，不应一次性创建百万个 <code>Future</code>，而应在上游分页读取或分块提交。</p>
+<h3 id="4-2-并发上限如何确定"><a href="#4-2-并发上限如何确定" class="headerlink" title="4.2 并发上限如何确定"></a>4.2 并发上限如何确定</h3><p><code>maxConcurrentDownstreamCalls</code> 不应凭感觉设置。常见约束包括：</p>
+<ul>
+<li>数据库连接池最大连接数；</li>
+<li>服务内其他请求必须保留的连接；</li>
+<li>外部 API 的并发或 QPS 限额；</li>
+<li>单请求内存占用；</li>
+<li>下游 P95&#x2F;P99 延迟；</li>
+<li>超时后资源释放速度。</li>
+</ul>
+<p>例如连接池最大 30，在线请求通常占用 15，批任务就不应直接把并发设为 30。应为在线流量、连接回收抖动和管理操作保留余量，再通过压测确定批任务上限。</p>
+<h2 id="5-正确理解超时与取消"><a href="#5-正确理解超时与取消" class="headerlink" title="5. 正确理解超时与取消"></a>5. 正确理解超时与取消</h2><h3 id="5-1-CompletableFuture-cancel-true-不会中断运行任务"><a href="#5-1-CompletableFuture-cancel-true-不会中断运行任务" class="headerlink" title="5.1 CompletableFuture.cancel(true) 不会中断运行任务"></a>5.1 <code>CompletableFuture.cancel(true)</code> 不会中断运行任务</h3><p><code>CompletableFuture</code> 官方文档明确说明：<code>mayInterruptIfRunning</code> 在该实现中没有效果，因为 <code>CompletableFuture</code> 不使用中断控制处理过程。</p>
+<p>因此下面的说法是错误的：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">completableFuture.cancel(<span class="literal">true</span>); <span class="comment">// 错误理解：一定会中断底层虚拟线程</span></span><br></pre></td></tr></table></figure>
+
+<p>它可以把 <code>CompletableFuture</code> 标记为取消，并使依赖阶段异常完成，但不能据此断言底层 JDBC、HTTP 或文件 I&#x2F;O 已停止。</p>
+<h3 id="5-2-ExecutorService-submit-返回的-Future-可以请求中断，但仍不是强制终止"><a href="#5-2-ExecutorService-submit-返回的-Future-可以请求中断，但仍不是强制终止" class="headerlink" title="5.2 ExecutorService.submit 返回的 Future 可以请求中断，但仍不是强制终止"></a>5.2 <code>ExecutorService.submit</code> 返回的 <code>Future</code> 可以请求中断，但仍不是强制终止</h3><p><code>Future.cancel(true)</code> 的语义是：当实现知道执行线程时，尝试中断正在运行的任务。这里有三个重要限定：</p>
+<ol>
+<li>是“attempt”，不是强制杀死线程；</li>
+<li>阻塞库必须正确响应中断；</li>
+<li>返回 <code>true</code> 表示取消请求被接受，不等于底层资源已经释放。</li>
+</ol>
+<p>示例使用 <code>ExecutorService.submit(...)</code> 返回的 <code>Future</code>，超时后调用 <code>cancel(true)</code>，同时把结果记录为 <code>TIMEOUT</code>。这比使用 <code>CompletableFuture.cancel(true)</code> 宣称“已中断”更准确，但仍必须配置资源自身的超时。</p>
+<h3 id="5-3-生产超时必须下沉到资源层"><a href="#5-3-生产超时必须下沉到资源层" class="headerlink" title="5.3 生产超时必须下沉到资源层"></a>5.3 生产超时必须下沉到资源层</h3><p>线程级 deadline 只是最后一道控制，真正可靠的超时通常来自具体客户端：</p>
+<ul>
+<li>JDBC：连接超时、socket 超时、事务超时、查询超时；</li>
+<li>HTTP：connect timeout、request timeout、read timeout；</li>
+<li>Redis&#x2F;RPC：连接和命令超时；</li>
+<li>文件或对象存储：客户端请求超时；</li>
+<li>业务层：幂等键、状态机和补偿任务。</li>
+</ul>
+<p>不要假设“发出 interrupt”就必然回收数据库连接。超时压测必须同时观察连接池 active、idle、pending 和 leak 指标。</p>
+<h2 id="6-失败聚合：先分类，再决定重试"><a href="#6-失败聚合：先分类，再决定重试" class="headerlink" title="6. 失败聚合：先分类，再决定重试"></a>6. 失败聚合：先分类，再决定重试</h2><p>批量任务不能把所有异常都归为“失败后重试”。至少应区分：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>示例</th>
+<th>默认策略</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OVERLOADED</code></td>
+<td>获取下游 permit 超时</td>
+<td>延迟重试或回队列</td>
+</tr>
+<tr>
+<td><code>TIMEOUT</code></td>
+<td>超过单项 deadline</td>
+<td>确认资源已释放后重试</td>
+</tr>
+<tr>
+<td><code>INTERRUPTED</code></td>
+<td>任务或批次被取消</td>
+<td>根据任务状态恢复</td>
+</tr>
+<tr>
+<td><code>TRANSIENT</code></td>
+<td>短时网络故障、可恢复下游错误</td>
+<td>有界退避重试</td>
+</tr>
+<tr>
+<td><code>PERMANENT</code></td>
+<td>参数非法、业务状态冲突</td>
+<td>不自动重试，进入人工或数据修复</td>
+</tr>
+<tr>
+<td><code>UNEXPECTED</code></td>
+<td>未分类代码异常</td>
+<td>告警并人工分析，默认不无限重试</td>
+</tr>
+</tbody></table>
+<p>重试必须满足：</p>
+<ul>
+<li>操作具备幂等性；</li>
+<li>有最大次数；</li>
+<li>有退避和抖动；</li>
+<li>保存最后错误和下一次执行时间；</li>
+<li>永久失败不会反复占用队列；</li>
+<li>批次结果能关联到具体 item ID。</li>
+</ul>
+<p>结果聚合不应只返回一个 <code>boolean</code>。示例中的 <code>Success</code> 和 <code>Failure</code> record 可以直接用于统计成功数、失败类别、重试候选和人工处理清单。</p>
+<h2 id="7-JFR-验证虚拟线程与-pinning"><a href="#7-JFR-验证虚拟线程与-pinning" class="headerlink" title="7. JFR 验证虚拟线程与 pinning"></a>7. JFR 验证虚拟线程与 pinning</h2><p>JDK Flight Recorder 提供以下虚拟线程事件：</p>
+<ul>
+<li><code>jdk.VirtualThreadStart</code>：虚拟线程开始，默认关闭；</li>
+<li><code>jdk.VirtualThreadEnd</code>：虚拟线程结束，默认关闭；</li>
+<li><code>jdk.VirtualThreadPinned</code>：虚拟线程 pinning 超过阈值，JDK 21 默认启用，默认阈值为 20 ms；</li>
+<li><code>jdk.VirtualThreadSubmitFailed</code>：虚拟线程启动或 unpark 提交失败，默认启用。</li>
+</ul>
+<p>可以在压测期间启动一段有界 JFR 记录：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">jcmd &lt;pid&gt; JFR.start   name=virtual-thread-check   settings=profile   duration=60s   filename=/tmp/virtual-thread-check.jfr</span><br></pre></td></tr></table></figure>
+
+<p>记录结束后打印相关事件：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">jfr <span class="built_in">print</span>   --events jdk.VirtualThreadStart,jdk.VirtualThreadEnd,jdk.VirtualThreadPinned,jdk.VirtualThreadSubmitFailed   /tmp/virtual-thread-check.jfr</span><br></pre></td></tr></table></figure>
+
+<p>如果需要稳定采集 Start&#x2F;End，应通过 JDK Mission Control 或自定义 JFR 配置显式开启，因为它们默认关闭。不能因为输出中没有 Start&#x2F;End 就认定应用没有虚拟线程。</p>
+<h3 id="7-1-JDK-21-与-JDK-24-的-pinning-差异"><a href="#7-1-JDK-21-与-JDK-24-的-pinning-差异" class="headerlink" title="7.1 JDK 21 与 JDK 24 的 pinning 差异"></a>7.1 JDK 21 与 JDK 24 的 pinning 差异</h3><p>在 JDK 21 中，虚拟线程执行阻塞操作时，如果位于 <code>synchronized</code> 方法或代码块内，或者进入 native&#x2F;foreign function，可能被 pin 到 carrier thread。频繁且长时间的 pinning 会降低扩展性。</p>
+<p>JEP 491 在 JDK 24 交付后，JVM 可以让位于 <code>synchronized</code> 与 monitor 相关等待中的虚拟线程释放 carrier，消除了绝大多数此类 pinning。这个改进不能反向写成 JDK 21 已具备。</p>
+<p>因此：</p>
+<ul>
+<li>JDK 21：重点检查长时间阻塞是否发生在 <code>synchronized</code> 或 native 调用内；</li>
+<li>JDK 24 及以后：monitor pinning 大幅改善，但仍应通过 JFR 观察实际运行情况；</li>
+<li>升级 JDK 前后都应进行同一套压力测试，不应只依据版本号推断性能。</li>
+</ul>
+<h2 id="8-Spring-Boot-生产落地注意事项"><a href="#8-Spring-Boot-生产落地注意事项" class="headerlink" title="8. Spring Boot 生产落地注意事项"></a>8. Spring Boot 生产落地注意事项</h2><h3 id="8-1-线程池参数可能不再生效"><a href="#8-1-线程池参数可能不再生效" class="headerlink" title="8.1 线程池参数可能不再生效"></a>8.1 线程池参数可能不再生效</h3><p>Spring Boot 官方文档指出，启用虚拟线程后，用于配置传统线程池的属性不再产生原来的限制效果，因为虚拟线程由 JVM 全局的平台线程调度器承载，而不是专用固定线程池。</p>
+<p>因此不能继续依赖 <code>core-size</code>、<code>max-size</code> 等参数限制数据库并发。下游并发限制应迁移到 <code>Semaphore</code>、连接池和客户端限流配置。</p>
+<h3 id="8-2-不要混淆-Web-请求线程和自建批处理线程"><a href="#8-2-不要混淆-Web-请求线程和自建批处理线程" class="headerlink" title="8.2 不要混淆 Web 请求线程和自建批处理线程"></a>8.2 不要混淆 Web 请求线程和自建批处理线程</h3><p><code>spring.threads.virtual.enabled=true</code> 影响 Spring Boot 自动配置管理的执行路径，但本文示例显式创建自己的 virtual-thread-per-task executor。两种方式可以共存，不过必须明确：</p>
+<ul>
+<li>哪个组件创建线程；</li>
+<li>谁负责生命周期；</li>
+<li>谁负责准入和超时；</li>
+<li>应用关闭时谁取消未完成任务。</li>
+</ul>
+<p>自建 processor 应注册为 Spring Bean，并在 Bean 销毁时调用 <code>close()</code>；不要每处理一条数据就创建和销毁 executor。</p>
+<h3 id="8-3-事务边界保持在线程内部"><a href="#8-3-事务边界保持在线程内部" class="headerlink" title="8.3 事务边界保持在线程内部"></a>8.3 事务边界保持在线程内部</h3><p>如果每个批次项需要独立数据库事务，应让事务方法在线程执行入口内调用。不要在提交任务的外层线程开启事务后，期待事务上下文自动传播到虚拟线程。</p>
+<p>同时需要避免把不可线程安全的 request-scoped 对象、可变集合或数据库会话在多个任务间共享。</p>
+<h2 id="9-上线前验证清单"><a href="#9-上线前验证清单" class="headerlink" title="9. 上线前验证清单"></a>9. 上线前验证清单</h2><h3 id="配置与版本"><a href="#配置与版本" class="headerlink" title="配置与版本"></a>配置与版本</h3><ul>
+<li><input disabled="" type="checkbox"> 运行时为 JDK 21 或更高版本；</li>
+<li><input disabled="" type="checkbox"> Spring Boot 为 3.2 或更高版本；</li>
+<li><input disabled="" type="checkbox"> <code>spring.threads.virtual.enabled=true</code> 已在目标 profile 生效；</li>
+<li><input disabled="" type="checkbox"> 任务型应用已评估 <code>spring.main.keep-alive=true</code>；</li>
+<li><input disabled="" type="checkbox"> 没有把 JEP 491 能力错误归入 JDK 21。</li>
+</ul>
+<h3 id="线程与并发"><a href="#线程与并发" class="headerlink" title="线程与并发"></a>线程与并发</h3><ul>
+<li><input disabled="" type="checkbox"> 业务日志或测试断言证明 <code>Thread.isVirtual()==true</code>；</li>
+<li><input disabled="" type="checkbox"> 下游并发由 Semaphore 或资源池明确限制；</li>
+<li><input disabled="" type="checkbox"> 大数据集按页或分块提交，没有一次性创建无界 Future；</li>
+<li><input disabled="" type="checkbox"> 批次重叠执行受到锁、租约或调度状态控制。</li>
+</ul>
+<h3 id="超时与取消"><a href="#超时与取消" class="headerlink" title="超时与取消"></a>超时与取消</h3><ul>
+<li><input disabled="" type="checkbox"> 没有宣称 <code>CompletableFuture.cancel(true)</code> 会中断运行任务；</li>
+<li><input disabled="" type="checkbox"> <code>Future.cancel(true)</code> 仅被描述为中断尝试；</li>
+<li><input disabled="" type="checkbox"> JDBC、HTTP 和 RPC 客户端均配置自身超时；</li>
+<li><input disabled="" type="checkbox"> 超时压力测试后连接池能够回落到稳定水位；</li>
+<li><input disabled="" type="checkbox"> 中断处理会恢复调用线程 interrupt flag。</li>
+</ul>
+<h3 id="失败与恢复"><a href="#失败与恢复" class="headerlink" title="失败与恢复"></a>失败与恢复</h3><ul>
+<li><input disabled="" type="checkbox"> transient&#x2F;permanent failure 分类清晰；</li>
+<li><input disabled="" type="checkbox"> 重试有最大次数、退避和幂等保护；</li>
+<li><input disabled="" type="checkbox"> 单项失败不会让整个批次状态丢失；</li>
+<li><input disabled="" type="checkbox"> 永久失败进入人工或数据修复队列；</li>
+<li><input disabled="" type="checkbox"> 任务取消、应用重启和重复执行都有恢复策略。</li>
+</ul>
+<h3 id="可观测性"><a href="#可观测性" class="headerlink" title="可观测性"></a>可观测性</h3><ul>
+<li><input disabled="" type="checkbox"> 有批次总量、成功、失败、超时、拒绝和重试指标；</li>
+<li><input disabled="" type="checkbox"> 有 in-flight 下游调用数；</li>
+<li><input disabled="" type="checkbox"> 有数据库连接池与 HTTP 连接池指标；</li>
+<li><input disabled="" type="checkbox"> 在压测中采集并检查 <code>jdk.VirtualThreadPinned</code>；</li>
+<li><input disabled="" type="checkbox"> 需要时使用自定义 JFR 配置开启 Start&#x2F;End 事件。</li>
+</ul>
+<h2 id="10-回滚与故障恢复"><a href="#10-回滚与故障恢复" class="headerlink" title="10. 回滚与故障恢复"></a>10. 回滚与故障恢复</h2><p>虚拟线程上线应保持可逆：</p>
+<ol>
+<li>保留关闭虚拟线程配置的旧 profile；</li>
+<li>保留平台线程时期的吞吐、延迟和连接池基线；</li>
+<li>配置变更与代码改造分阶段发布；</li>
+<li>如果出现连接池耗尽、下游限流、pinning 激增或进程无法退出，先停止新批次准入；</li>
+<li>等待或取消在途任务，确认资源释放；</li>
+<li>回滚 <code>spring.threads.virtual.enabled</code> 或应用版本；</li>
+<li>使用任务状态与幂等键恢复未完成项，而不是直接重复整个批次。</li>
+</ol>
+<p>回滚目标不是简单地“把线程改回去”，而是保证未完成任务可识别、重复执行不会产生副作用、下游资源可以恢复到稳定状态。</p>
+<h2 id="11-结论"><a href="#11-结论" class="headerlink" title="11. 结论"></a>11. 结论</h2><p>虚拟线程让同步阻塞代码可以用更直接的 thread-per-task 模型获得更高并发，但它不是无界并发开关。生产加固的核心是：</p>
+<ul>
+<li>用准确的 JDK 和 Spring Boot 版本边界描述能力；</li>
+<li>用 <code>Thread.isVirtual()</code>、线程转储和 JFR 验证真实运行状态；</li>
+<li>用 Semaphore 和资源池保护下游；</li>
+<li>区分 <code>CompletableFuture.cancel(true)</code> 与普通 <code>Future.cancel(true)</code>；</li>
+<li>把超时下沉到 JDBC、HTTP 等资源层；</li>
+<li>对失败进行结构化分类和有界恢复；</li>
+<li>用 JFR 验证 pinning，而不是凭配置推测。</li>
+</ul>
+<p>这样才能把“启用虚拟线程”从一项配置变化，变成可验证、可观测、可回滚的生产能力。</p>
+<h2 id="官方参考资料"><a href="#官方参考资料" class="headerlink" title="官方参考资料"></a>官方参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://openjdk.org/jeps/444">OpenJDK JEP 444: Virtual Threads</a></li>
+<li><a target="_blank" rel="noopener" href="https://openjdk.org/jeps/491">OpenJDK JEP 491: Synchronize Virtual Threads without Pinning</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html">Java SE 21 CompletableFuture API</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html">Java SE 21 Future API</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html">Java SE 21 Virtual Threads Guide</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.spring.io/spring-boot/docs/3.2.0/reference/html/features.html">Spring Boot 3.2 Reference: Virtual Threads</a></li>
+</ol>
+
+    </div>
+
+    
+    
+    
+        <div class="reward-container">
+  <div>感谢您的支持，您的打赏是我持续创作的动力！</div>
+  <button onclick="var qr = document.getElementById('qr'); qr.style.display = (qr.style.display === 'none') ? 'block' : 'none';">
+    打赏
+  </button>
+  <div id="qr" style="display: none;">
+      
+      <div style="display: inline-block;">
+        <img src="/images/wechatpay.png" alt="陈望明 微信支付">
+        <p>微信支付</p>
+      </div>
+      
+      <div style="display: inline-block;">
+        <img src="/images/alipay.png" alt="陈望明 支付宝">
+        <p>支付宝</p>
+      </div>
+
+  </div>
+</div>
+
+
+      <footer class="post-footer">
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item"></div>
+      <div class="post-nav-item">
+    <a href="/java/" rel="next" title="Java服务部署后：通过健康检查与日志快速定位常见故障">
+      Java服务部署后：通过健康检查与日志快速定位常见故障 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E5%85%88%E6%98%8E%E7%A1%AE%E7%89%88%E6%9C%AC%E8%BE%B9%E7%95%8C"><span class="nav-number">1.</span> <span class="nav-text">1. 先明确版本边界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E8%99%9A%E6%8B%9F%E7%BA%BF%E7%A8%8B%E9%80%82%E5%90%88%E4%BB%80%E4%B9%88%EF%BC%8C%E4%B8%8D%E9%80%82%E5%90%88%E4%BB%80%E4%B9%88"><span class="nav-number">2.</span> <span class="nav-text">2. 虚拟线程适合什么，不适合什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E9%85%8D%E7%BD%AE%E5%90%8E%E5%BF%85%E9%A1%BB%E9%AA%8C%E8%AF%81%E4%BB%BB%E5%8A%A1%E7%9C%9F%E7%9A%84%E8%BF%90%E8%A1%8C%E5%9C%A8%E8%99%9A%E6%8B%9F%E7%BA%BF%E7%A8%8B%E4%B8%8A"><span class="nav-number">3.</span> <span class="nav-text">3. 配置后必须验证任务真的运行在虚拟线程上</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E7%94%A8%E6%98%BE%E5%BC%8F%E5%87%86%E5%85%A5%E6%8E%A7%E5%88%B6%E4%BF%9D%E6%8A%A4%E6%95%B0%E6%8D%AE%E5%BA%93%E5%92%8C%E5%A4%96%E9%83%A8%E6%8E%A5%E5%8F%A3"><span class="nav-number">4.</span> <span class="nav-text">4. 用显式准入控制保护数据库和外部接口</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%9C%A8%E4%BB%BB%E5%8A%A1%E5%86%85%E9%83%A8%E8%8E%B7%E5%8F%96-Semaphore"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 为什么在任务内部获取 Semaphore</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E5%B9%B6%E5%8F%91%E4%B8%8A%E9%99%90%E5%A6%82%E4%BD%95%E7%A1%AE%E5%AE%9A"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 并发上限如何确定</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E6%AD%A3%E7%A1%AE%E7%90%86%E8%A7%A3%E8%B6%85%E6%97%B6%E4%B8%8E%E5%8F%96%E6%B6%88"><span class="nav-number">5.</span> <span class="nav-text">5. 正确理解超时与取消</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-CompletableFuture-cancel-true-%E4%B8%8D%E4%BC%9A%E4%B8%AD%E6%96%AD%E8%BF%90%E8%A1%8C%E4%BB%BB%E5%8A%A1"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 CompletableFuture.cancel(true) 不会中断运行任务</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-ExecutorService-submit-%E8%BF%94%E5%9B%9E%E7%9A%84-Future-%E5%8F%AF%E4%BB%A5%E8%AF%B7%E6%B1%82%E4%B8%AD%E6%96%AD%EF%BC%8C%E4%BD%86%E4%BB%8D%E4%B8%8D%E6%98%AF%E5%BC%BA%E5%88%B6%E7%BB%88%E6%AD%A2"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 ExecutorService.submit 返回的 Future 可以请求中断，但仍不是强制终止</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-%E7%94%9F%E4%BA%A7%E8%B6%85%E6%97%B6%E5%BF%85%E9%A1%BB%E4%B8%8B%E6%B2%89%E5%88%B0%E8%B5%84%E6%BA%90%E5%B1%82"><span class="nav-number">5.3.</span> <span class="nav-text">5.3 生产超时必须下沉到资源层</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-%E5%A4%B1%E8%B4%A5%E8%81%9A%E5%90%88%EF%BC%9A%E5%85%88%E5%88%86%E7%B1%BB%EF%BC%8C%E5%86%8D%E5%86%B3%E5%AE%9A%E9%87%8D%E8%AF%95"><span class="nav-number">6.</span> <span class="nav-text">6. 失败聚合：先分类，再决定重试</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-JFR-%E9%AA%8C%E8%AF%81%E8%99%9A%E6%8B%9F%E7%BA%BF%E7%A8%8B%E4%B8%8E-pinning"><span class="nav-number">7.</span> <span class="nav-text">7. JFR 验证虚拟线程与 pinning</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#7-1-JDK-21-%E4%B8%8E-JDK-24-%E7%9A%84-pinning-%E5%B7%AE%E5%BC%82"><span class="nav-number">7.1.</span> <span class="nav-text">7.1 JDK 21 与 JDK 24 的 pinning 差异</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-Spring-Boot-%E7%94%9F%E4%BA%A7%E8%90%BD%E5%9C%B0%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9"><span class="nav-number">8.</span> <span class="nav-text">8. Spring Boot 生产落地注意事项</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#8-1-%E7%BA%BF%E7%A8%8B%E6%B1%A0%E5%8F%82%E6%95%B0%E5%8F%AF%E8%83%BD%E4%B8%8D%E5%86%8D%E7%94%9F%E6%95%88"><span class="nav-number">8.1.</span> <span class="nav-text">8.1 线程池参数可能不再生效</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-2-%E4%B8%8D%E8%A6%81%E6%B7%B7%E6%B7%86-Web-%E8%AF%B7%E6%B1%82%E7%BA%BF%E7%A8%8B%E5%92%8C%E8%87%AA%E5%BB%BA%E6%89%B9%E5%A4%84%E7%90%86%E7%BA%BF%E7%A8%8B"><span class="nav-number">8.2.</span> <span class="nav-text">8.2 不要混淆 Web 请求线程和自建批处理线程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-3-%E4%BA%8B%E5%8A%A1%E8%BE%B9%E7%95%8C%E4%BF%9D%E6%8C%81%E5%9C%A8%E7%BA%BF%E7%A8%8B%E5%86%85%E9%83%A8"><span class="nav-number">8.3.</span> <span class="nav-text">8.3 事务边界保持在线程内部</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E4%B8%8A%E7%BA%BF%E5%89%8D%E9%AA%8C%E8%AF%81%E6%B8%85%E5%8D%95"><span class="nav-number">9.</span> <span class="nav-text">9. 上线前验证清单</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE%E4%B8%8E%E7%89%88%E6%9C%AC"><span class="nav-number">9.1.</span> <span class="nav-text">配置与版本</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91"><span class="nav-number">9.2.</span> <span class="nav-text">线程与并发</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%B6%85%E6%97%B6%E4%B8%8E%E5%8F%96%E6%B6%88"><span class="nav-number">9.3.</span> <span class="nav-text">超时与取消</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%A4%B1%E8%B4%A5%E4%B8%8E%E6%81%A2%E5%A4%8D"><span class="nav-number">9.4.</span> <span class="nav-text">失败与恢复</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7"><span class="nav-number">9.5.</span> <span class="nav-text">可观测性</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E5%9B%9E%E6%BB%9A%E4%B8%8E%E6%95%85%E9%9A%9C%E6%81%A2%E5%A4%8D"><span class="nav-number">10.</span> <span class="nav-text">10. 回滚与故障恢复</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E7%BB%93%E8%AE%BA"><span class="nav-number">11.</span> <span class="nav-text">11. 结论</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%98%E6%96%B9%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">12.</span> <span class="nav-text">官方参考资料</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="陈望明"
+      src="/images/qfcf.jpg">
+  <p class="site-author-name" itemprop="name">陈望明</p>
+  <div class="site-description" itemprop="description">纵有疾风起，人生不言弃！</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">4</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/chen-wangming" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;chen-wangming" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 2018 – 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">陈望明</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-area"></i>
+    </span>
+    <span title="站点总字数">26k</span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="站点阅读时长">24 分钟</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+  <script defer src="//cdn.jsdelivr.net/gh/theme-next/theme-next-three@1/three.min.js"></script>
+    <script defer src="//cdn.jsdelivr.net/gh/theme-next/theme-next-three@1/canvas_sphere.min.js"></script>
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+  
+
+</body>
+</html>
